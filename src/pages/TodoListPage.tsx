@@ -1,6 +1,6 @@
 import TodoEditor from '@/components/todo-list/TodoEditor';
 import TodoItem from '@/components/todo-list/TodoItem';
-import { useTodosData } from '@/hooks/queries/use-todos.data';
+import { useTodosData } from '@/hooks/queries/use-todos-data';
 
 export default function TodoListPage() {
   const { data: todos, isLoading, error } = useTodosData();
