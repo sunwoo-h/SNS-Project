@@ -1,10 +1,11 @@
 import { fetchTodoById } from '@/api/fetch-todo-by-id';
+import { QUERY_KEYS } from '@/lib/constants';
 import { useQuery } from '@tanstack/react-query';
 
 export function useTodosDataById(id: string) {
   return useQuery({
     queryFn: () => fetchTodoById(id),
-    queryKey: ['todos', id],
+    queryKey: QUERY_KEYS.todo.detail(id),
 
     // refetchOnMount: false,
     // refetchOnWindowFocus : false,
