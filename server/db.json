@@ -3,7 +3,7 @@
     {
       "id": "1",
       "content": "할 일 1",
-      "isDone": false
+      "isDone": true
     }
   ]
 }
