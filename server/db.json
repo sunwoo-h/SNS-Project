@@ -9,26 +9,6 @@
       "content": "1",
       "isDone": false,
       "id": "vxQuyfsvzk8"
-    },
-    {
-      "content": "2",
-      "isDone": false,
-      "id": "_tRg0R7nvbc"
-    },
-    {
-      "content": "3",
-      "isDone": false,
-      "id": "1boW7KNl4LE"
-    },
-    {
-      "content": "www",
-      "isDone": false,
-      "id": "M_NXh-2YHko"
-    },
-    {
-      "content": "qqq",
-      "isDone": false,
-      "id": "-oHf5fOu73I"
     }
   ],
   "$schema": "./node_modules/json-server/schema.json"

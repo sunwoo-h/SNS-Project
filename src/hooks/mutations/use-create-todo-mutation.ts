@@ -11,11 +11,19 @@ export function useCreateTodoMutation() {
     onMutate: () => {},
     onSettled: () => {},
     onSuccess: (newTodo) => {
-      const queryKey = QUERY_KEYS.todo.list;
-      queryClient.setQueryData<Todo[]>(queryKey, (prevTodos) => {
-        if (!prevTodos) return [newTodo]; // todo가 하나도 없으면 newTodo 그대로 리턴
-        return [...prevTodos, newTodo]; // 아니면 이전 todo들 나열해주고, newTodo추가
-      });
+      // 1. 개별 캐시에 새 투두 아이템 저장
+      queryClient.setQueryData<Todo>(
+        QUERY_KEYS.todo.detail(newTodo.id),
+        newTodo,
+      );
+      // 2. 리스트 캐시에 ID만 추가
+      queryClient.setQueryData<string[]>(
+        QUERY_KEYS.todo.list,
+        (prevTodoIds) => {
+          if (!prevTodoIds) return [newTodo.id];
+          return [...prevTodoIds, newTodo.id];
+        },
+      );
     },
     onError: (error) => {
       window.alert(error.message);

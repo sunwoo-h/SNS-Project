@@ -9,42 +9,44 @@ export function useUpdateTodoMutation() {
   return useMutation({
     mutationFn: updateTodo,
     onMutate: async (updatedTodo) => {
-      // 진행 중인 조회 요청 취소 (가장 먼저 실행)
+      // 1. 진행 중인 개별 아이템 조회 요청 취소
       await queryClient.cancelQueries({
-        queryKey: QUERY_KEYS.todo.list,
+        queryKey: QUERY_KEYS.todo.detail(updatedTodo.id),
       });
 
-      // 원본 백업
-      const prevTodos = queryClient.getQueryData<Todo[]>(QUERY_KEYS.todo.list);
+      // 2. 원본 백업
+      const prevTodo = queryClient.getQueryData<Todo>(
+        QUERY_KEYS.todo.detail(updatedTodo.id),
+      );
 
-      // 낙관적 업데이트
-      queryClient.setQueryData<Todo[]>(QUERY_KEYS.todo.list, (prevTodos) => {
-        if (!prevTodos) return []; // 수정할 게 없으면 빈 배열 반환
-        return prevTodos.map((prevTodo) =>
-          prevTodo.id === updatedTodo.id
-            ? { ...prevTodo, ...updatedTodo }
-            : prevTodo,
-        );
-      });
+      // 3. 낙관적 업데이트 (개별 캐시 수정)
+      queryClient.setQueryData<Todo>(
+        QUERY_KEYS.todo.detail(updatedTodo.id),
+        (prevTodo) => {
+          if (!prevTodo) return;
+          return { ...prevTodo, ...updatedTodo };
+        },
+      );
 
-      // 원본을 context로 전달
-      return { prevTodos };
+      // 4. 원본을 context로 전달
+      return { prevTodo };
     },
 
     onError: (error, variable, context) => {
-      // context로 원본 데이터를 받아 캐시 원상복구
-      if (context && context.prevTodos) {
-        // context가 존재하고, context에 prevTodos도 존재한다면!
-        queryClient.setQueryData<Todo[]>( // 캐시데이터 원상복구시키는 코드
-          QUERY_KEYS.todo.list,
-          context.prevTodos,
+      // 실패 시 개별 캐시 원상복구
+      if (context && context.prevTodo) {
+        queryClient.setQueryData<Todo>(
+          QUERY_KEYS.todo.detail(context.prevTodo.id),
+          context.prevTodo,
         );
       }
     },
 
-    onSettled: () => {
+    onSettled: (updatedTodo) => {
+      // 요청 종료 시 해당 아이템만 리페칭
+      if (!updatedTodo) return;
       queryClient.invalidateQueries({
-        queryKey: QUERY_KEYS.todo.list,
+        queryKey: QUERY_KEYS.todo.detail(updatedTodo.id),
       });
     },
   });
