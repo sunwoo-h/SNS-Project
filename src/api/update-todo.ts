@@ -4,9 +4,6 @@ import type { Todo } from '@/types';
 export async function updateTodo(todo: Partial<Todo> & { id: string }) {
   const response = await fetch(`${API_URL}/todos/${todo.id}`, {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify(todo),
   });
 
