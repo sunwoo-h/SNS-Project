@@ -2,7 +2,7 @@ import { fetchTodoById } from '@/api/fetch-todo-by-id';
 import { QUERY_KEYS } from '@/lib/constants';
 import { useQuery } from '@tanstack/react-query';
 
-export function useTodosDataById(id: string, type: 'LiST' | 'DETAIL') {
+export function useTodosDataById(id: string, type: 'LIST' | 'DETAIL') {
   return useQuery({
     queryFn: () => fetchTodoById(id),
     queryKey: QUERY_KEYS.todo.detail(id),
