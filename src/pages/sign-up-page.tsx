@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useSignUp } from '@/hooks/mutations/use-sign-up-';
+import { useSignUp } from '@/hooks/mutations/use-sign-up';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -8,10 +8,11 @@ export default function SignUpPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const { mutate: signUp } = useSignUp();
+  const { mutate: signUp } = useSignUp(); // mutate: signUp -> 헷갈리지 않게 별칭 지정해준겨
 
   const handleSignUpClick = () => {
-    if (email.trim() === '') return;
+    // 유효성 검사
+    if (email.trim() === '') return; // 공백을 제거한 값이 아무것도 없으면 함수 종료.(즉, 입력에 아무 값도 없으면 핸들러 실행x)
     if (password.trim() === '') return;
 
     signUp({
@@ -46,7 +47,7 @@ export default function SignUpPage() {
       </div>
       <div>
         <Link className="text-muted-foreground hover:underline" to={'/sign-in'}>
-          이미 계정이 있다면?
+          이미 계정이 있다면? 로그인
         </Link>
       </div>
     </div>
