@@ -5,13 +5,30 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import githubLogo from '@/assets/github-mark.svg';
 import { useSignInWithOAuth } from '@/hooks/mutations/use-sign-in-with-oauth';
+import { toast } from 'sonner';
+import { generateErrorMessage } from '@/lib/error';
 
 export default function SignIpPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const { mutate: signInWithPassword } = useSignInWithPassword();
-  const { mutate: signInWithOAuth } = useSignInWithOAuth();
+  const { mutate: signInWithPassword, isPending: isSignInWithPasswordPending } =
+    useSignInWithPassword({
+      onError: (error) => {
+        const message = generateErrorMessage(error);
+        toast.error(message, { position: 'top-center' });
+
+        setPassword('');
+      },
+    });
+
+  const { mutate: signInWithOAuth, isPending: isSignInWithOAuthPending } =
+    useSignInWithOAuth({
+      onError: (error) => {
+        const message = generateErrorMessage(error);
+        toast.error(message, { position: 'top-center' });
+      },
+    });
 
   const handleSignInWithPasswordClick = () => {
     if (email.trim() === '') return;
@@ -27,11 +44,15 @@ export default function SignIpPage() {
     signInWithOAuth('github');
   };
 
+  // 둘 중 하나라도 Pending 이면 isPending 처리!
+  const isPedning = isSignInWithPasswordPending || isSignInWithOAuthPending;
+
   return (
     <div className="flex flex-col gap-8">
       <div className="text-xl font-bold">로그인</div>
       <div className="flex flex-col gap-2">
         <Input
+          disabled={isPedning}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="py-6"
@@ -39,6 +60,7 @@ export default function SignIpPage() {
           placeholder="example@abc.com"
         />
         <Input
+          disabled={isPedning}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="py-6"
@@ -47,7 +69,11 @@ export default function SignIpPage() {
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Button onClick={handleSignInWithPasswordClick} className="w-full">
+        <Button
+          disabled={isPedning}
+          onClick={handleSignInWithPasswordClick}
+          className="w-full"
+        >
           로그인
         </Button>
         <Button

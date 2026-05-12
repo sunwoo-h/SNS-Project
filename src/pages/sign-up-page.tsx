@@ -1,14 +1,22 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useSignUp } from '@/hooks/mutations/use-sign-up';
+import { generateErrorMessage } from '@/lib/error';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { toast } from 'sonner';
 
 export default function SignUpPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const { mutate: signUp } = useSignUp(); // mutate: signUp -> 헷갈리지 않게 별칭 지정해준겨
+  const { mutate: signUp, isPending: isSignUpPending } = useSignUp({
+    // mutate: signUp -> 헷갈리지 않게 별칭 지정해준겨
+    onError: (error) => {
+      const message = generateErrorMessage(error);
+      toast.error(message, { position: 'top-center' });
+    },
+  });
 
   const handleSignUpClick = () => {
     // 유효성 검사
@@ -26,6 +34,7 @@ export default function SignUpPage() {
       <div className="text-xl font-bold">회원가입</div>
       <div className="flex flex-col gap-2">
         <Input
+          disabled={isSignUpPending}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className="py-6"
@@ -33,6 +42,7 @@ export default function SignUpPage() {
           placeholder="example@abc.com"
         />
         <Input
+          disabled={isSignUpPending}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="py-6"
@@ -41,7 +51,11 @@ export default function SignUpPage() {
         />
       </div>
       <div>
-        <Button onClick={handleSignUpClick} className="w-full">
+        <Button
+          disabled={isSignUpPending}
+          onClick={handleSignUpClick}
+          className="w-full"
+        >
           회원가입
         </Button>
       </div>
