@@ -7,19 +7,25 @@ import PostDetailPage from './pages/post-detail-page';
 import ProfileDetailPage from './pages/profile-detail-page';
 import ResetPasswordPage from './pages/reset-password-page';
 import GlobalLayout from './components/layout/global-layout';
+import GuestOnlyLayout from './components/layout/guest-only-layout';
+import MemberOnlyLayout from './components/layout/member-only-layout';
 
 export default function RootRoute() {
   return (
     <Routes>
       <Route element={<GlobalLayout />}>
-        <Route path="/sign-in" element={<SignInPage />} />
-        <Route path="/sign-up" element={<SignUpPage />} />
-        <Route path="/forget-password" element={<ForgetPasswordPage />} />
+        <Route element={<GuestOnlyLayout />}>
+          <Route path="/sign-in" element={<SignInPage />} />
+          <Route path="/sign-up" element={<SignUpPage />} />
+          <Route path="/forget-password" element={<ForgetPasswordPage />} />
+        </Route>
 
-        <Route path="/" element={<IndexPage />} />
-        <Route path="/post/:postId" element={<PostDetailPage />} />
-        <Route path="/profile/:userId" element={<ProfileDetailPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route element={<MemberOnlyLayout />}>
+          <Route path="/" element={<IndexPage />} />
+          <Route path="/post/:postId" element={<PostDetailPage />} />
+          <Route path="/profile/:userId" element={<ProfileDetailPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+        </Route>
 
         {/* 그 외의 경로로 가면 인덱스페이지로 리다이렉트 */}
         <Route path="*" element={<Navigate to={'/'} />} />
