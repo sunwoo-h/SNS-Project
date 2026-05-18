@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 
 export function useProfileData(userId?: string) {
   const session = useSession();
-  const isMine = userId === session?.user.id; // 내 프로필 조회인지 확인하는 플래그
+  const isMine = userId === session?.user.id; // ㄴ내 프로필 조회인지 확인하는 플래그
 
   // userId는 입력이 안 될수도 있으니 선택적 프로퍼티(?)로 타입 선언하기(예외 처리)
   return useQuery({
