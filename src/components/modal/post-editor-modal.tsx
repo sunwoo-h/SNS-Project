@@ -53,6 +53,7 @@ export default function PostEditorModal() {
 
   const handleSelectImages = (e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
+      // 추가된 파일들이 있다면
       const files = Array.from(e.target.files);
 
       files.forEach((file) => {
@@ -77,7 +78,12 @@ export default function PostEditorModal() {
 
   // 기능 2: 모달 열었을 때 textarea에 focus!
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      images.forEach((image) => {
+        URL.revokeObjectURL(image.previewUrl); // 이미지 미리보기 메모리에서 삭제
+      });
+      return;
+    }
     textareaRef.current?.focus();
     // 기능 3: 글 쓰다가 닫고 다시 열면 입력해놓은 text 초기화 하기
     setContent('');
@@ -97,6 +103,8 @@ export default function PostEditorModal() {
     setImages((prevImages) =>
       prevImages.filter((item) => item.previewUrl !== image.previewUrl),
     );
+
+    URL.revokeObjectURL(image.previewUrl); // 이미지 미리보기 메모리에서 삭제
   };
 
   return (
