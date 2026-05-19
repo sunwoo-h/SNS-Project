@@ -1,7 +1,81 @@
 import { supabase } from '@/lib/supabase';
+import { uploadImage } from './image';
+import type { PostEntity } from '@/types';
 
 export async function createPost(content: string) {
-  const { data, error } = await supabase.from('post').insert({ content });
+  const { data, error } = await supabase
+    .from('post')
+    .insert({ content })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function createPostWithImages({
+  content,
+  images,
+  userId,
+}: {
+  content: string;
+  images: File[];
+  userId: string;
+}) {
+  // 1. 새로운 포스트 생성
+  const post = await createPost(content);
+  if (images.length === 0) return post; // 이미지가 없는 상황 예외처리
+
+  try {
+    // 2. 이미지 업로드
+    const imageUrls = await Promise.all(
+      // 비동기함수 병렬처리
+      images.map((image) => {
+        const fileExtension = image.name.split('.').pop() || 'webp'; // 확장자 뽑기(이름에 확장자 없으면 webp로 간주)
+        const fileName = `${Date.now()}-${crypto.randomUUID()}.${fileExtension}`;
+        const filePath = `${userId}/${post.id}/${fileName}`;
+
+        return uploadImage({ file: image, filePath });
+      }),
+    );
+
+    // 3. post 테이블 업데이트
+    const updatedPost = await updatePost({
+      id: post.id,
+      image_urls: imageUrls,
+    });
+
+    return updatedPost;
+  } catch (error) {
+    await deletePost(post.id);
+    throw error;
+  }
+}
+
+// 포스트 업데이트 함수(이미지 url 추가용)
+export async function updatePost(post: Partial<PostEntity> & { id: number }) {
+  // 업데이트는 모든 프로퍼티를 수정할 필요가 없기 떄문에 Partial 유틸리티 타입 사용!
+  // 근데 고유 id는 있어야 하므로 &으로 id는 넣어줌!
+
+  const { data, error } = await supabase
+    .from('post')
+    .update(post)
+    .eq('id', post.id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+// 포스트 삭제 함수
+export async function deletePost(id: number) {
+  const { data, error } = await supabase
+    .from('post')
+    .delete()
+    .eq('id', id)
+    .select()
+    .single();
 
   if (error) throw error;
   return data;
