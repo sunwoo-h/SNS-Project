@@ -9,8 +9,18 @@ import {
 import { formatTimeAgo } from '@/lib/time';
 import DeletePostButton from './delete-post-button';
 import EditPostButton from './edit-post-button';
+import { useSession } from '@/store/session';
 
 export default function PostItem(post: Post) {
+  // 세션 불러옴
+  const session = useSession();
+
+  // userid불러옴
+  const userId = session?.user.id;
+
+  // 내 게시물인지 확인
+  const isMine = post.author_id === userId;
+
   return (
     <div className="flex flex-col gap-4 border-b pb-8">
       {/* 1. 유저 정보, 수정/삭제 버튼 */}
@@ -34,8 +44,12 @@ export default function PostItem(post: Post) {
 
         {/* 1-2. 수정/삭제 버튼 */}
         <div className="text-muted-foreground flex text-sm">
-          <EditPostButton {...post} />
-          <DeletePostButton id={post.id} />
+          {isMine && (
+            <>
+              <EditPostButton {...post} />
+              <DeletePostButton id={post.id} />
+            </>
+          )}
         </div>
       </div>
 
