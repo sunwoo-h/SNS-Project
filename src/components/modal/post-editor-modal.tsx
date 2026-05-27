@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Carousel, CarouselContent, CarouselItem } from '../ui/carousel';
 import { useSession } from '@/store/session';
 import { useOpenAlertModal } from '@/store/alert-modal';
+import { useUpdatePost } from '@/hooks/mutations/post/use-update-post';
 
 type Image = {
   file: File;
@@ -16,17 +17,28 @@ type Image = {
 
 export default function PostEditorModal() {
   const session = useSession();
-  const { isOpen, close } = usePostEditorModal();
+  const postEditorModal = usePostEditorModal();
   const openAlertModal = useOpenAlertModal();
 
+  // 포스트 생성 mutation
   const { mutate: createPost, isPending: isCreatePostPending } = useCreatePost({
     onSuccess: () => {
-      close();
+      postEditorModal.actions.close();
     },
     onError: (error) => {
       toast.error('포스트 생성에 실패했습니다.', {
         position: 'top-center',
       });
+    },
+  });
+
+  // 포스트 수정 mutation
+  const { mutate: updatePost, isPending: isUpdatePostPending } = useUpdatePost({
+    onSuccess: () => {
+      postEditorModal.actions.close();
+    },
+    onError: (error) => {
+      toast.error('포스트 수정에 실패했습니다', { position: 'top-center' });
     },
   });
 
@@ -42,13 +54,13 @@ export default function PostEditorModal() {
         title: '게시글 작성이 마무리 되지 않았습니다',
         description: '이 화면에서 나가면 작성중인 내용이 사라집니다.',
         onPositive: () => {
-          close();
+          postEditorModal.actions.close();
         },
       });
 
       return;
     }
-    close();
+    postEditorModal.actions.close();
   };
 
   const handleSelectImages = (e: ChangeEvent<HTMLInputElement>) => {
@@ -78,27 +90,48 @@ export default function PostEditorModal() {
 
   // 기능 2: 모달 열었을 때 textarea에 focus!
   useEffect(() => {
-    if (!isOpen) {
+    if (!postEditorModal.isOpen) {
       images.forEach((image) => {
         URL.revokeObjectURL(image.previewUrl); // 이미지 미리보기 메모리에서 삭제
       });
       return;
     }
     textareaRef.current?.focus();
-    // 기능 3: 글 쓰다가 닫고 다시 열면 입력해놓은 text 초기화 하기
-    setContent('');
-    setImages([]);
-  }, [isOpen]);
 
-  const handleCreatePostClick = () => {
+    // post 작성인 경우
+    if (postEditorModal.type === 'CREATE') {
+      setContent('');
+      setImages([]);
+    } else {
+      // post 수정인 경우
+      setContent(postEditorModal.content);
+      setImages([]);
+    }
+  }, [postEditorModal.isOpen]);
+
+  // 저장 버튼 클릭 핸들러
+  const handleSavePostClick = () => {
     if (content.trim() === '') return;
-    createPost({
-      content,
-      images: images.map((image) => image.file),
-      userId: session!.user.id,
-    });
+    if (!postEditorModal.isOpen) return;
+
+    // 생성인 경우
+    if (postEditorModal.type === 'CREATE') {
+      createPost({
+        content,
+        images: images.map((image) => image.file),
+        userId: session!.user.id,
+      });
+    } else {
+      // 수정인 경우
+      if (content === postEditorModal.content) return; // 수정없는 경우는 걍 리턴
+      updatePost({
+        id: postEditorModal.postId,
+        content: content,
+      });
+    }
   };
 
+  // 삭제 버튼 클릭 핸들러
   const handleDeleteImage = (image: Image) => {
     setImages((prevImages) =>
       prevImages.filter((item) => item.previewUrl !== image.previewUrl),
@@ -107,12 +140,15 @@ export default function PostEditorModal() {
     URL.revokeObjectURL(image.previewUrl); // 이미지 미리보기 메모리에서 삭제
   };
 
+  // 포스트가 생성 혹은 수정중일 때 모두 true가 되는 범용 isPending
+  const isPending = isCreatePostPending || isUpdatePostPending;
+
   return (
-    <Dialog open={isOpen} onOpenChange={handleCloseModal}>
+    <Dialog open={postEditorModal.isOpen} onOpenChange={handleCloseModal}>
       <DialogContent className="max-h-[90vh]">
         <DialogTitle>포스트 작성</DialogTitle>
         <textarea
-          disabled={isCreatePostPending}
+          disabled={isPending}
           ref={textareaRef}
           value={content}
           onChange={(e) => setContent(e.target.value)}
@@ -127,6 +163,24 @@ export default function PostEditorModal() {
           multiple
           className="hidden"
         />
+
+        {postEditorModal.isOpen && postEditorModal.type === 'EDIT' && (
+          <Carousel>
+            <CarouselContent>
+              {postEditorModal.imageUrls?.map((url) => (
+                <CarouselItem className="basis-2/5" key={url}>
+                  <div className="relative">
+                    <img
+                      src={url}
+                      className="h-full w-full rounded-sm object-cover"
+                    />
+                  </div>
+                </CarouselItem>
+              ))}
+            </CarouselContent>
+          </Carousel>
+        )}
+
         {images.length > 0 && (
           <Carousel>
             <CarouselContent>
@@ -151,20 +205,25 @@ export default function PostEditorModal() {
             </CarouselContent>
           </Carousel>
         )}
+
+        {/* CREATE 타입일 때만 이미지 추가 버튼 렌더링 */}
+        {postEditorModal.isOpen && postEditorModal.type === 'CREATE' && (
+          <Button
+            onClick={() => {
+              fileInputRef.current?.click();
+            }}
+            disabled={isPending}
+            variant={'outline'}
+            className="cursor-pointer"
+          >
+            <ImageIcon />
+            이미지 추가
+          </Button>
+        )}
+
         <Button
-          onClick={() => {
-            fileInputRef.current?.click();
-          }}
-          disabled={isCreatePostPending}
-          variant={'outline'}
-          className="cursor-pointer"
-        >
-          <ImageIcon />
-          이미지 추가
-        </Button>
-        <Button
-          disabled={isCreatePostPending}
-          onClick={handleCreatePostClick}
+          disabled={isPending}
+          onClick={handleSavePostClick}
           className="cursor-pointer"
         >
           저장

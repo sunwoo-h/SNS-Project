@@ -1,13 +1,13 @@
-import { useOpenPostEditorModal } from '@/store/post-editor-modal';
+import { useOpenCreatePostModal } from '@/store/post-editor-modal';
 import { PlusCircleIcon } from 'lucide-react';
 
 export default function CreatePostButton() {
-  // open action함수 호출하는 커스텀 훅
-  const openPostEditorModal = useOpenPostEditorModal();
+  // 포스트 작성 모달 여는 훅
+  const openCreatePostModal = useOpenCreatePostModal();
 
   return (
     <div
-      onClick={openPostEditorModal}
+      onClick={openCreatePostModal}
       className="bg-muted text-muted-foreground cursor-pointer rounded-xl px-6 py-4"
     >
       <div className="flex items-center justify-between">
