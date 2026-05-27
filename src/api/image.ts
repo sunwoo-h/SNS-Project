@@ -19,3 +19,20 @@ export async function uploadImage({
 
   return publicUrl;
 }
+
+// 특정 경로 아래에 있는 이미지 삭제 함수
+export async function deleteImagesInPath(path: string) {
+  //  1. 먼저 경로 아래 모든 파일 불러옴
+  const { data: files, error: fetchFilesError } = await supabase.storage
+    .from(BUCKET_NAME)
+    .list(path);
+
+  if (fetchFilesError) throw fetchFilesError;
+
+  // 2. 위에서 불러온 파일을 삭제
+  const { error: removeError } = await supabase.storage
+    .from(BUCKET_NAME)
+    .remove(files.map((file) => `${path}/${file.name}`));
+
+  if (removeError) throw removeError;
+}
